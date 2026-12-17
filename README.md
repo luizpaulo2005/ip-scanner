@@ -9,7 +9,7 @@ A native macOS local network scanner in SwiftUI, in the spirit of Advanced IP Sc
 - Suggests what each device is — router, computer, phone, camera, printer, TV, NAS, smart home… — from its vendor, name and open ports
 - Keeps a history: devices that leave the network stay in the list as offline, with the time they were last seen
 - Finds each device's services — HTTP, HTTPS, SMB, SSH, VNC and RDP — even on non-standard ports
-- Right-click a device to open a service in the browser, File Sharing, Terminal (asks for the SSH user), Screen Sharing or Remote Desktop (through Windows App), or to copy its IP/MAC
+- Right-click a device to open a service in the browser, File Sharing, Terminal (asks for the SSH user), Screen Sharing or Remote Desktop (through Windows App), wake it with Wake-on-LAN, or copy its IP/MAC
 - Search and sorting by any column
 - CSV export
 - Updates itself from GitHub Releases (checks once a day, or **IP Scanner → Check for Updates…**)
@@ -63,6 +63,7 @@ Without this permission the app still works, but without MAC and vendor, and it 
 | Name | Bonjour/mDNS (Apple, printers, Linux) → NetBIOS (Windows, NAS) → reverse DNS |
 | Vendor | The MAC's OUI prefix (`ip-scanner/oui.tsv`) |
 | Services | TCP connect to common ports (or all 65535 with **Scan All Ports**), then identified by banner or probe: SSH/VNC greeting, RDP X.224, TLS ClientHello, HTTP HEAD |
+| Wake-on-LAN | Magic packet (UDP port 9) broadcast to the subnet and to 255.255.255.255; works for devices whose MAC is known, including offline ones in the history |
 | Type | Ordered rules in `DeviceKind.swift`: default gateway, telltale ports (printing, RTSP, iPhone sync, Chromecast), name, then vendor. Left blank when there's no real hint (e.g. a private MAC alone) |
 
 The history is stored in the app's preferences (UserDefaults).
@@ -75,7 +76,7 @@ ip-scanner/
 ├── Updater.swift            # self-update from GitHub Releases
 ├── ContentView.swift        # table, toolbar, right-click actions
 ├── NetworkScanner.swift     # scan state, history, CSV export
-├── Net.swift                # ping, names (mDNS/NetBIOS/DNS), vendor, IP range
+├── Net.swift                # ping, names (mDNS/NetBIOS/DNS), vendor, IP range, Wake-on-LAN
 ├── ARPScan.swift            # ARP scan over BPF and /dev/bpf access setup
 ├── PortScan.swift           # service and port discovery
 ├── DeviceKind.swift         # device type suggestion
