@@ -34,7 +34,7 @@ The file is written to `build/IP Scanner.dmg`.
 
 The app is signed locally (no Apple Developer ID). On another Mac, macOS blocks the first launch: allow it in **System Settings → Privacy & Security → Open Anyway**.
 
-From version 1.3 on, the app updates itself: it downloads the new release's DMG, checks the bundle identifier and code signature, swaps itself in place and relaunches. The app must be in a folder you can write to, such as `/Applications`.
+From version 1.3 on, the app updates itself: it downloads the new release's DMG, checks the bundle identifier and code signature, swaps itself in place and offers to relaunch (or keeps running until the next launch). The app must be in a folder you can write to, such as `/Applications`.
 
 ## Permissions
 
