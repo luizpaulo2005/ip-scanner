@@ -76,6 +76,10 @@ ip-scanner/
 scripts/make-dmg.sh          # universal build + .dmg
 ```
 
+## License
+
+[GNU General Public License v3.0](LICENSE). You may use, modify and redistribute this project, but any distributed version — modified or not — must remain open source under the same license.
+
 ## Credits
 
 The vendor table (`oui.tsv`) was generated from the [`manuf`](https://www.wireshark.org/download/automated/data/manuf) file published by the Wireshark project, which is derived from the IEEE public OUI registry.
