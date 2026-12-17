@@ -5,5 +5,6 @@ import SwiftUI
         WindowGroup {
             ContentView()
         }
+        .defaultSize(width: 900, height: 560)
     }
 }
