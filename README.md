@@ -12,6 +12,7 @@ A native macOS local network scanner in SwiftUI, in the spirit of Advanced IP Sc
 - Right-click a device to open a service in the browser, File Sharing, Terminal (asks for the SSH user), Screen Sharing or Remote Desktop (through Windows App), or to copy its IP/MAC
 - Search and sorting by any column
 - CSV export
+- Updates itself from GitHub Releases (checks once a day, or **IP Scanner → Check for Updates…**)
 - English and Brazilian Portuguese
 
 ## Requirements
@@ -32,6 +33,8 @@ To create a universal (Apple Silicon + Intel) `.dmg` installer with the drag-to-
 The file is written to `build/IP Scanner.dmg`.
 
 The app is signed locally (no Apple Developer ID). On another Mac, macOS blocks the first launch: allow it in **System Settings → Privacy & Security → Open Anyway**.
+
+From version 1.3 on, the app updates itself: it downloads the new release's DMG, checks the bundle identifier and code signature, swaps itself in place and relaunches. The app must be in a folder you can write to, such as `/Applications`.
 
 ## Permissions
 
@@ -69,6 +72,7 @@ The history is stored in the app's preferences (UserDefaults).
 ```
 ip-scanner/
 ├── IPScannerApp.swift       # app, menus
+├── Updater.swift            # self-update from GitHub Releases
 ├── ContentView.swift        # table, toolbar, right-click actions
 ├── NetworkScanner.swift     # scan state, history, CSV export
 ├── Net.swift                # ping, names (mDNS/NetBIOS/DNS), vendor, IP range
