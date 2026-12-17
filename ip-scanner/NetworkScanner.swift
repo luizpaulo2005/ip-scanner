@@ -54,15 +54,18 @@ final class NetworkScanner {
                 }
             }
 
-            await withTaskGroup(of: (UInt32, [Service]).self) { group in
+            await withTaskGroup(of: (UInt32, (open: [UInt16], services: [Service])).self) { group in
                 for device in devices where device.isOnline {
                     // ports found by "Scan All Ports" are checked again on every search
                     let ports = Set(Net.commonPorts + (device.services ?? []).map(\.port))
                     group.addTask { (device.ip, await Net.services(device.ip, ports: Array(ports))) }
                 }
-                for await (ip, services) in group {
+                for await (ip, found) in group {
                     guard !Task.isCancelled else { break }
-                    if let i = devices.firstIndex(where: { $0.ip == ip }) { devices[i].services = services }
+                    if let i = devices.firstIndex(where: { $0.ip == ip }) {
+                        devices[i].openPorts = found.open
+                        devices[i].services = found.services
+                    }
                 }
             }
             if !Task.isCancelled {
@@ -85,7 +88,8 @@ final class NetworkScanner {
             let found = await Net.services(ip, ports: Array(1...UInt16.max))
             portScans.remove(ip)
             if let i = devices.firstIndex(where: { $0.ip == ip }) {
-                devices[i].services = found
+                devices[i].openPorts = found.open
+                devices[i].services = found.services
                 save()
             }
         }
@@ -107,11 +111,13 @@ final class NetworkScanner {
         var byIP = Dictionary(devices.map { ($0.ip, $0) }, uniquingKeysWith: { first, _ in first })
         for ip in byIP.keys { byIP[ip]?.isOnline = false }
         for var device in found {
+            device.isGateway = device.ip == network.gateway ? true : nil
             if network.ips.contains(device.ip) {
                 device.name = String(localized: "This Mac")
             } else if let old = byIP[device.ip], device.mac.isEmpty || device.mac == old.mac {
                 device.name = old.name
                 device.services = old.services
+                device.openPorts = old.openPorts
                 device.sshUser = old.sshUser
                 if device.mac.isEmpty {
                     device.mac = old.mac
@@ -134,8 +140,10 @@ final class NetworkScanner {
         panel.nameFieldStringValue = String(localized: "devices.csv")
         guard panel.runModal() == .OK, let url = panel.url else { return }
 
-        let header = ["Status", String(localized: "Name"), "IP", String(localized: "Vendor"), "MAC"]
-        let lines = [header] + rows.map { [$0.isOnline ? "online" : "offline", $0.name, $0.address, $0.vendor, $0.mac] }
+        let header = ["Status", String(localized: "Name"), String(localized: "Type"), "IP", String(localized: "Vendor"), "MAC"]
+        let lines = [header] + rows.map {
+            [$0.isOnline ? "online" : "offline", $0.name, $0.kindTitle, $0.address, $0.vendor, $0.mac]
+        }
         let csv = lines
             .map { $0.map { "\"\($0.replacingOccurrences(of: "\"", with: "\"\""))\"" }.joined(separator: ",") }
             .joined(separator: "\n")

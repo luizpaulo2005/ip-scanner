@@ -11,7 +11,7 @@ struct ContentView: View {
     private var rows: [Device] {
         scanner.devices
             .filter { device in
-                query.isEmpty || [device.name, device.address, device.vendor, device.mac]
+                query.isEmpty || [device.name, device.kindTitle, device.address, device.vendor, device.mac]
                     .contains { $0.localizedCaseInsensitiveContains(query) }
             }
             .sorted(using: sortOrder)
@@ -30,6 +30,13 @@ struct ContentView: View {
                 }
                 .help(status(of: device))
             }
+            TableColumn("Type", value: \.kindTitle) { device in
+                if let kind = device.kind {
+                    Label(kind.title, systemImage: kind.symbol)
+                        .help("Suggested from the vendor, name and open ports")
+                }
+            }
+            .width(min: 110, ideal: 140)
             TableColumn("IP", value: \.ip) { Text($0.address).monospacedDigit() }
                 .width(min: 100, ideal: 120)
             TableColumn("Vendor", value: \.vendor)

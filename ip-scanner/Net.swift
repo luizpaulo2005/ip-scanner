@@ -1,5 +1,6 @@
 import Foundation
 import Playgrounds
+import SystemConfiguration
 
 nonisolated struct Device: Identifiable, Codable, Sendable {
     let ip: UInt32
@@ -10,10 +11,17 @@ nonisolated struct Device: Identifiable, Codable, Sendable {
     var lastSeen = Date()
     /// nil until the first port scan; optional so history saved by older versions still decodes
     var services: [Service]?
+    var openPorts: [UInt16]?
+    var isGateway: Bool?
     var sshUser: String?
 
     var id: UInt32 { ip }
     var address: String { Net.format(ip) }
+    var kind: DeviceKind? {
+        DeviceKind.guess(name: name, vendor: vendor, gateway: isGateway == true,
+                         ports: Set((openPorts ?? []) + (services ?? []).map(\.port)))
+    }
+    var kindTitle: String { kind?.title ?? "" }
 }
 
 nonisolated struct LocalNetwork: Sendable {
@@ -21,6 +29,7 @@ nonisolated struct LocalNetwork: Sendable {
     var interface = ""
     var ip: UInt32 = 0
     var range: ClosedRange<UInt32>?
+    var gateway: UInt32?
 }
 
 nonisolated enum Net {
@@ -74,7 +83,14 @@ nonisolated enum Net {
             network.interface = String(cString: ifa.pointee.ifa_name)
             network.ip = ip
         }
+        network.gateway = defaultGateway()
         return network
+    }
+
+    /// The default route's router, from the system network state.
+    private static func defaultGateway() -> UInt32? {
+        let state = SCDynamicStoreCopyValue(nil, "State:/Network/Global/IPv4" as CFString) as? [String: Any]
+        return (state?["Router"] as? String).flatMap(parse)
     }
 
     /// Ping + ARP scan (BPF) in parallel. Without BPF access, falls back to the kernel ARP table.

@@ -21,6 +21,16 @@
         }
       }
     },
+    "Camera" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Câmera"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "localizations" : {
         "pt-BR" : {
@@ -37,6 +47,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Confira a faixa de IP e clique em Escanear."
+          }
+        }
+      }
+    },
+    "Computer" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computador"
           }
         }
       }
@@ -111,6 +131,16 @@
         }
       }
     },
+    "Game Console" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Videogame"
+          }
+        }
+      }
+    },
     "Grants access to the network interface to read MAC and vendor. Asks for the administrator password once." : {
       "localizations" : {
         "pt-BR" : {
@@ -146,6 +176,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nome"
+          }
+        }
+      }
+    },
+    "NAS" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NAS"
+          }
+        }
+      }
+    },
+    "Network Device" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Equipamento de rede"
           }
         }
       }
@@ -190,6 +240,16 @@
         }
       }
     },
+    "Printer" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impressora"
+          }
+        }
+      }
+    },
     "Private MAC" : {
       "localizations" : {
         "pt-BR" : {
@@ -216,6 +276,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remover da lista"
+          }
+        }
+      }
+    },
+    "Router" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roteador"
           }
         }
       }
@@ -300,6 +370,26 @@
         }
       }
     },
+    "Smart Home" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Casa inteligente"
+          }
+        }
+      }
+    },
+    "Smartphone" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smartphone"
+          }
+        }
+      }
+    },
     "SSH user for %@" : {
       "localizations" : {
         "pt-BR" : {
@@ -330,6 +420,26 @@
         }
       }
     },
+    "Suggested from the vendor, name and open ports" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sugestão a partir do fabricante, do nome e das portas abertas"
+          }
+        }
+      }
+    },
+    "Tablet" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tablet"
+          }
+        }
+      }
+    },
     "Terminal (SSH)" : {
 
     },
@@ -339,6 +449,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Este Mac"
+          }
+        }
+      }
+    },
+    "TV / Media" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV / Mídia"
+          }
+        }
+      }
+    },
+    "Type" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipo"
           }
         }
       }

@@ -28,11 +28,17 @@ nonisolated extension Net {
     // ponytail: the quick scan after each search only tries these; anything else needs "Scan All Ports"
     static let commonPorts: [UInt16] = [22, 80, 443, 445, 3389, 5900,
                                         2222, 22222, 2022, 81, 8000, 8008, 8080, 8081, 8443, 8888, 3390, 5901, 5902]
+            + hintPorts
 
-    static func services(_ ip: UInt32, ports: [UInt16]) async -> [Service] {
-        let open = await offMain { openPorts(ip, ports) }
-        return await withTaskGroup(of: Service?.self) { group in
-            for port in open {
+    /// Ports that only hint at the device type (DNS on routers, RTSP on cameras, printing, iPhone sync, Chromecast):
+    /// scanned, but never offered as a service.
+    static let hintPorts: [UInt16] = [53, 554, 37777, 34567, 9100, 515, 631, 62078, 8009]
+
+    /// Returns every open port, and the services identified among them.
+    static func services(_ ip: UInt32, ports: [UInt16]) async -> (open: [UInt16], services: [Service]) {
+        let open = await offMain { openPorts(ip, ports) }.sorted()
+        let services = await withTaskGroup(of: Service?.self) { group in
+            for port in open where !hintPorts.contains(port) {
                 group.addTask { await offMain { identify(ip, port).map { Service(kind: $0, port: port) } } }
             }
             var found: [Service] = []
@@ -41,6 +47,7 @@ nonisolated extension Net {
             }
             return found.sorted { ($0.kind.rawValue, $0.port) < ($1.kind.rawValue, $1.port) }
         }
+        return (open, services)
     }
 
     /// Connects to up to 2000 ports at a time and returns the ones that accepted.
