@@ -11,6 +11,10 @@ import SwiftUI
         }
         .defaultSize(width: 900, height: 560)
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…") { Task { await appDelegate.updater.check(manual: true) } }
+            }
+
             // File and View keep only the window items (Close, Full Screen)
             CommandGroup(replacing: .newItem) {}
             CommandGroup(replacing: .importExport) {}
@@ -38,6 +42,11 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate {
     // ponytail: matches menu titles; a new localization needs its titles added here
     private let hidden: Set<String> = ["Edit", "Format", "Help", "Editar", "Formatar", "Ajuda"]
+    let updater = Updater()
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        updater.checkInBackground()
+    }
 
     func applicationWillUpdate(_ notification: Notification) {
         guard let menu = NSApp.mainMenu else { return }

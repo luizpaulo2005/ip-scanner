@@ -41,6 +41,16 @@
         }
       }
     },
+    "Check for Updates…" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Procurar Atualizações…"
+          }
+        }
+      }
+    },
     "Check the IP range and click Start Scan." : {
       "localizations" : {
         "pt-BR" : {
@@ -167,8 +177,48 @@
     "IP Scanner" : {
 
     },
+    "IP Scanner %@ is available" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O IP Scanner %@ está disponível"
+          }
+        }
+      }
+    },
+    "IP Scanner is up to date" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O IP Scanner está atualizado"
+          }
+        }
+      }
+    },
+    "Later" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depois"
+          }
+        }
+      }
+    },
     "MAC" : {
 
+    },
+    "Move IP Scanner to the Applications folder to update it." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mova o IP Scanner para a pasta Aplicativos para poder atualizá-lo."
+          }
+        }
+      }
     },
     "Name" : {
       "localizations" : {
@@ -443,6 +493,16 @@
     "Terminal (SSH)" : {
 
     },
+    "The update couldn't be installed." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível instalar a atualização."
+          }
+        }
+      }
+    },
     "This Mac" : {
       "localizations" : {
         "pt-BR" : {
@@ -473,6 +533,16 @@
         }
       }
     },
+    "Update" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualizar"
+          }
+        }
+      }
+    },
     "user" : {
       "localizations" : {
         "pt-BR" : {
@@ -489,6 +559,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fabricante"
+          }
+        }
+      }
+    },
+    "Version %@ is the latest." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A versão %@ é a mais recente."
           }
         }
       }
