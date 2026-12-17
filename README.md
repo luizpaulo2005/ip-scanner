@@ -1,78 +1,81 @@
 # IP Scanner
 
-Scanner de rede local para macOS, nativo em SwiftUI, no estilo do Advanced IP Scanner — só que minimalista e com a interface padrão da Apple (Liquid Glass).
+A native macOS local network scanner in SwiftUI, in the spirit of Advanced IP Scanner — minimal, with the standard Apple interface (Liquid Glass).
 
-## O que faz
+## Features
 
-- Encontra os dispositivos da rede local (ping ICMP + varredura ARP própria)
-- Mostra nome, IP, fabricante e endereço MAC de cada dispositivo
-- Guarda o histórico: dispositivos que saíram da rede continuam na lista como offline, com a data em que foram vistos por último
-- Clique direito em um dispositivo para abrir no navegador (HTTP/HTTPS), compartilhamentos (SMB), Terminal (SSH), Compartilhamento de Tela (VNC) ou Área de Trabalho Remota (RDP, pelo Windows App), e para copiar IP/MAC
-- Busca e ordenação por qualquer coluna
-- Exportação para CSV
+- Finds the devices on the local network (ICMP ping + a custom ARP scan)
+- Shows each device's name, IP, vendor and MAC address
+- Keeps a history: devices that leave the network stay in the list as offline, with the time they were last seen
+- Right-click a device to open it in the browser (HTTP/HTTPS), File Sharing (SMB), Terminal (SSH), Screen Sharing (VNC) or Remote Desktop (RDP, through Windows App), or to copy its IP/MAC
+- Search and sorting by any column
+- CSV export
+- English and Brazilian Portuguese
 
-## Requisitos
+## Requirements
 
-- macOS 26 (Tahoe) ou mais recente — Apple Silicon ou Intel
-- Para compilar: Xcode 27
+- macOS 26 (Tahoe) or later — Apple Silicon or Intel
+- To build: Xcode 27
 
-## Compilar e instalar
+## Build and install
 
-Abra `ip-scanner.xcodeproj` no Xcode e rode com ⌘R.
+Open `ip-scanner.xcodeproj` in Xcode and run with ⌘R.
 
-Para gerar um instalador `.dmg` universal (Apple Silicon + Intel), com o atalho de arrastar para Aplicativos:
+To create a universal (Apple Silicon + Intel) `.dmg` installer with the drag-to-Applications shortcut:
 
 ```sh
 ./scripts/make-dmg.sh
 ```
 
-O arquivo sai em `build/IP Scanner.dmg`.
+The file is written to `build/IP Scanner.dmg`.
 
-O app é assinado localmente (sem Apple Developer ID). Em outro Mac, na primeira vez, o macOS bloqueia a abertura: libere em **Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim**.
+The app is signed locally (no Apple Developer ID). On another Mac, macOS blocks the first launch: allow it in **System Settings → Privacy & Security → Open Anyway**.
 
-## Permissões
+## Permissions
 
-**Rede Local** — o macOS pede na primeira varredura. É necessária para o ping e para a busca de nomes.
+**Local Network** — macOS asks on the first scan. It is required for ping and name lookup.
 
-**Acesso à placa de rede (MAC e fabricante)** — a partir do macOS 27, a tabela ARP do sistema e o MAC das interfaces ficam ocultos para apps sem um entitlement restrito da Apple. Por isso o IP Scanner faz a própria varredura ARP via BPF (`/dev/bpf*`), o mesmo mecanismo do Wireshark.
+**Network interface access (MAC and vendor)** — since macOS 27, the system ARP table and the interfaces' MAC addresses are hidden from apps without a restricted Apple entitlement. That's why IP Scanner runs its own ARP scan over BPF (`/dev/bpf*`), the same mechanism Wireshark uses.
 
-Na primeira execução, o botão **Mostrar MAC** pede a senha de administrador uma única vez e instala um LaunchDaemon (`/Library/LaunchDaemons/com.luizp.ipscanner.bpf.plist`) que, a cada boot, libera o `/dev/bpf*` para o grupo `admin` — o mesmo que o ChmodBPF do Wireshark faz.
+On first run, the **Show MAC** button asks for the administrator password once and installs a LaunchDaemon (`/Library/LaunchDaemons/com.luizp.ipscanner.bpf.plist`) that grants `/dev/bpf*` access to the `admin` group on every boot — what Wireshark's ChmodBPF does.
 
-Isso significa que qualquer programa rodando como usuário administrador pode capturar tráfego de rede. Para desfazer:
+This means any program running as an administrator user can capture network traffic. To undo it:
 
 ```sh
 sudo launchctl bootout system/com.luizp.ipscanner.bpf
 sudo rm /Library/LaunchDaemons/com.luizp.ipscanner.bpf.plist
 ```
 
-Sem essa permissão o app continua funcionando, mas sem MAC e fabricante, e encontra apenas os dispositivos que respondem a ping.
+Without this permission the app still works, but without MAC and vendor, and it only finds devices that answer ping.
 
-## Como funciona
+## How it works
 
-| Informação | Origem |
+| Data | Source |
 |---|---|
-| Dispositivos ativos | Ping ICMP (sem root) + pedidos ARP enviados via BPF |
-| MAC | Respostas ARP capturadas via BPF |
-| MAC do próprio Mac | SystemConfiguration |
-| Nome | Bonjour/mDNS (Apple, impressoras, Linux) → NetBIOS (Windows, NAS) → DNS reverso |
-| Fabricante | Prefixo OUI do MAC (`ip-scanner/oui.tsv`) |
+| Active devices | ICMP ping (no root) + ARP requests sent over BPF |
+| MAC | ARP replies captured over BPF |
+| This Mac's MAC | SystemConfiguration |
+| Name | Bonjour/mDNS (Apple, printers, Linux) → NetBIOS (Windows, NAS) → reverse DNS |
+| Vendor | The MAC's OUI prefix (`ip-scanner/oui.tsv`) |
 
-O histórico fica salvo nas preferências do app (UserDefaults).
+The history is stored in the app's preferences (UserDefaults).
 
-## Estrutura
+## Project layout
 
 ```
 ip-scanner/
-├── IPScannerApp.swift     # app, menus
-├── ContentView.swift      # tabela, toolbar, ações do clique direito
-├── NetworkScanner.swift   # estado da varredura, histórico, exportação CSV
-├── Net.swift              # ping, nomes (mDNS/NetBIOS/DNS), fabricante, faixa de IP
-├── ARPScan.swift          # varredura ARP via BPF e instalação do acesso ao /dev/bpf
-├── oui.tsv                # tabela de fabricantes por prefixo de MAC
-└── AppIcon.icon           # ícone (Icon Composer)
-scripts/make-dmg.sh        # build universal + .dmg
+├── IPScannerApp.swift       # app, menus
+├── ContentView.swift        # table, toolbar, right-click actions
+├── NetworkScanner.swift     # scan state, history, CSV export
+├── Net.swift                # ping, names (mDNS/NetBIOS/DNS), vendor, IP range
+├── ARPScan.swift            # ARP scan over BPF and /dev/bpf access setup
+├── Localizable.xcstrings    # UI translations (pt-BR)
+├── InfoPlist.xcstrings      # permission text translations (pt-BR)
+├── oui.tsv                  # vendor table by MAC prefix
+└── AppIcon.icon             # icon (Icon Composer)
+scripts/make-dmg.sh          # universal build + .dmg
 ```
 
-## Créditos
+## Credits
 
-A tabela de fabricantes (`oui.tsv`) foi gerada a partir do arquivo [`manuf`](https://www.wireshark.org/download/automated/data/manuf) publicado pelo projeto Wireshark, que por sua vez deriva do registro público OUI do IEEE.
+The vendor table (`oui.tsv`) was generated from the [`manuf`](https://www.wireshark.org/download/automated/data/manuf) file published by the Wireshark project, which is derived from the IEEE public OUI registry.
