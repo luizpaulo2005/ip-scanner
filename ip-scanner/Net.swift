@@ -30,6 +30,7 @@ nonisolated struct LocalNetwork: Sendable {
     var ip: UInt32 = 0
     var range: ClosedRange<UInt32>?
     var gateway: UInt32?
+    var broadcast: UInt32?
 }
 
 nonisolated enum Net {
@@ -74,10 +75,12 @@ nonisolated enum Net {
 
             let ip = ipv4(addr)
             network.ips.insert(ip)
-            var mask = ipv4(netmask)
+            let realMask = ipv4(netmask)
+            var mask = realMask
             // ponytail: networks larger than /22 fall back to the IP's own /24; the user can edit the range
             if mask.nonzeroBitCount < 22 { mask = 0xFFFF_FF00 }
             guard network.range == nil, mask.nonzeroBitCount <= 30 else { continue }
+            network.broadcast = ip | ~realMask
             let base = ip & mask
             network.range = (base + 1)...(base | ~mask) - 1
             network.interface = String(cString: ifa.pointee.ifa_name)
@@ -319,6 +322,26 @@ nonisolated enum Net {
         }
     }
 
+    /// Wake-on-LAN magic packet: six 0xFF bytes, then the MAC 16 times.
+    static func magicPacket(_ mac: String) -> [UInt8]? {
+        let bytes = mac.split(separator: ":").compactMap { UInt8($0, radix: 16) }
+        guard bytes.count == 6 else { return nil }
+        return [UInt8](repeating: 0xFF, count: 6) + Array(repeatElement(bytes, count: 16).joined())
+    }
+
+    /// Broadcasts the magic packet on UDP 9, to the subnet and to 255.255.255.255.
+    static func wake(_ mac: String, broadcast: UInt32?) -> Bool {
+        guard let packet = magicPacket(mac) else { return false }
+        let fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP)
+        guard fd >= 0 else { return false }
+        defer { close(fd) }
+        var on: Int32 = 1
+        setsockopt(fd, SOL_SOCKET, SO_BROADCAST, &on, socklen_t(MemoryLayout<Int32>.size))
+        let targets = Set([broadcast, 0xFFFF_FFFF].compactMap { $0 })
+        return targets.map { ip in withSockaddr(ip, port: 9) { sendto(fd, packet, packet.count, 0, $0, $1) } }
+            .contains { $0 == packet.count }
+    }
+
     /// Blocking network calls run on GCD, outside the Swift Concurrency thread pool.
     static func offMain<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
         await withCheckedContinuation { continuation in
@@ -339,4 +362,8 @@ nonisolated enum Net {
     assert(Net.parseRange("10.0.0.1-10.1.0.1") == nil)
     assert(Net.vendor("AA:BB:CC:00:00:01") == String(localized: "Private MAC"))
     assert(Net.readName([3, 97, 98, 99, 0, 0xC0, 0], 5) == "abc")
+    let magic = Net.magicPacket("0a:1B:2c:3D:4e:5F")!
+    assert(magic.count == 102 && magic.prefix(6).allSatisfy { $0 == 0xFF })
+    assert(Array(magic[96...]) == [0x0A, 0x1B, 0x2C, 0x3D, 0x4E, 0x5F])
+    assert(Net.magicPacket("") == nil && Net.magicPacket("0a:1b:2c") == nil)
 }

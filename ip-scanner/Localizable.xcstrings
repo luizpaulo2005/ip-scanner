@@ -101,6 +101,16 @@
         }
       }
     },
+    "Couldn't send the Wake-on-LAN packet." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível enviar o pacote Wake-on-LAN."
+          }
+        }
+      }
+    },
     "devices.csv" : {
       "localizations" : {
         "pt-BR" : {
@@ -161,9 +171,7 @@
         }
       }
     },
-    "IP" : {
-
-    },
+    "IP" : {},
     "IP Range" : {
       "localizations" : {
         "pt-BR" : {
@@ -174,9 +182,7 @@
         }
       }
     },
-    "IP Scanner" : {
-
-    },
+    "IP Scanner" : {},
     "IP Scanner %@ is available" : {
       "localizations" : {
         "pt-BR" : {
@@ -207,9 +213,7 @@
         }
       }
     },
-    "MAC" : {
-
-    },
+    "MAC" : {},
     "Move IP Scanner to the Applications folder to update it." : {
       "localizations" : {
         "pt-BR" : {
@@ -490,9 +494,7 @@
         }
       }
     },
-    "Terminal (SSH)" : {
-
-    },
+    "Terminal (SSH)" : {},
     "The update couldn't be installed." : {
       "localizations" : {
         "pt-BR" : {
@@ -569,6 +571,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A versão %@ é a mais recente."
+          }
+        }
+      }
+    },
+    "Wake on LAN" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligar pela rede (Wake-on-LAN)"
           }
         }
       }

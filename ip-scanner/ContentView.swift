@@ -115,6 +115,9 @@ struct ContentView: View {
         ForEach(device.services ?? Net.defaultServices, id: \.self) { service in
             Button(title(of: service), systemImage: icon(of: service.kind)) { open(service, on: device) }
         }
+        if !device.mac.isEmpty {
+            Button("Wake on LAN", systemImage: "power") { wake(device) }
+        }
         Divider()
         Button("Scan All Ports", systemImage: "magnifyingglass") { scanner.scanAllPorts(device.ip) }
             .disabled(scanner.portScans.contains(device.ip))
@@ -191,6 +194,13 @@ struct ContentView: View {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(name).rdp")
         guard (try? "full address:s:\(host)\n".write(to: file, atomically: true, encoding: .utf8)) != nil else { return }
         NSWorkspace.shared.open(file)
+    }
+
+    private func wake(_ device: Device) {
+        guard !scanner.wake(device) else { return }
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Couldn't send the Wake-on-LAN packet.")
+        alert.runModal()
     }
 
     private func copy(_ text: String) {

@@ -101,6 +101,10 @@ final class NetworkScanner {
         save()
     }
 
+    func wake(_ device: Device) -> Bool {
+        Net.wake(device.mac, broadcast: network.broadcast)
+    }
+
     func remove(_ ids: Set<Device.ID>) {
         devices.removeAll { ids.contains($0.id) }
         save()
