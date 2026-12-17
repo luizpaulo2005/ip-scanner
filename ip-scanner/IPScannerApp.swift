@@ -11,22 +11,22 @@ import SwiftUI
         }
         .defaultSize(width: 900, height: 560)
         .commands {
-            // File e View ficam só com os itens de janela (Fechar, Tela Cheia)
+            // File and View keep only the window items (Close, Full Screen)
             CommandGroup(replacing: .newItem) {}
             CommandGroup(replacing: .importExport) {}
             CommandGroup(replacing: .printItem) {}
             CommandGroup(replacing: .toolbar) {}
             CommandGroup(replacing: .sidebar) {}
 
-            CommandMenu("Varredura") {
-                Button("Escanear") { scanner.start() }
+            CommandMenu("Scan") {
+                Button("Start Scan") { scanner.start() }
                     .keyboardShortcut("r")
                     .disabled(scanner.isScanning || !scanner.isValidRange)
-                Button("Parar") { scanner.stop() }
+                Button("Stop Scan") { scanner.stop() }
                     .keyboardShortcut(".")
                     .disabled(!scanner.isScanning)
                 Divider()
-                Button("Exportar CSV…") { scanner.exportCSV(scanner.devices) }
+                Button("Export CSV…") { scanner.exportCSV(scanner.devices) }
                     .keyboardShortcut("e", modifiers: [.command, .shift])
                     .disabled(scanner.devices.isEmpty)
             }
@@ -34,10 +34,10 @@ import SwiftUI
     }
 }
 
-/// O SwiftUI não remove menus inteiros: Editar, Formatar e Ajuda saem direto pelo AppKit.
+/// SwiftUI can't remove whole menus, so Edit, Format and Help are removed through AppKit.
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    // ponytail: casa pelo título (pt-BR e inglês, caso o sistema use outro idioma); outro idioma exige incluir o título aqui
-    private let hidden: Set<String> = ["Editar", "Formatar", "Ajuda", "Edit", "Format", "Help"]
+    // ponytail: matches menu titles; a new localization needs its titles added here
+    private let hidden: Set<String> = ["Edit", "Format", "Help", "Editar", "Formatar", "Ajuda"]
 
     func applicationWillUpdate(_ notification: Notification) {
         guard let menu = NSApp.mainMenu else { return }

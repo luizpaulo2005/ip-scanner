@@ -1,11 +1,11 @@
 import Foundation
 import SystemConfiguration
 
-/// Varredura ARP própria via BPF: o app envia os pedidos ARP e captura as respostas direto na interface.
-/// Não depende da tabela ARP do kernel, que o macOS 27 esconde de apps sem entitlement.
-/// Precisa de leitura/escrita em /dev/bpf*, liberada uma vez por `installBPFAccess()`; sem acesso devolve nil.
+/// Custom ARP scan over BPF: the app sends the ARP requests and captures the replies on the interface itself.
+/// It doesn't depend on the kernel ARP table, which macOS 27 hides from apps without the entitlement.
+/// Needs read/write on /dev/bpf*, granted once by `installBPFAccess()`; without access it returns nil.
 nonisolated extension Net {
-    // valores de <net/bpf.h> (macros _IOW/_IOR não são importadas pelo Swift)
+    // values from <net/bpf.h> (Swift doesn't import the _IOW/_IOR macros)
     private static let biocGetBufferLength: UInt = 0x4004_4266
     private static let biocSetBufferLength: UInt = 0xC004_4266
     private static let biocSetInterface: UInt = 0x8020_426C
@@ -15,13 +15,13 @@ nonisolated extension Net {
 
     private static let daemonLabel = "com.luizp.ipscanner.bpf"
 
-    /// O app consegue abrir o /dev/bpf (MAC e fabricante vão aparecer).
+    /// The app can open /dev/bpf (MAC and vendor will show up).
     static var hasBPFAccess: Bool { access("/dev/bpf0", R_OK | W_OK) == 0 }
 
-    /// Instala um LaunchDaemon (igual ao ChmodBPF do Wireshark) que, a cada boot, cria /dev/bpf0–15
-    /// e libera leitura/escrita ao grupo admin. Pede a senha de administrador uma vez.
-    /// Para desfazer: sudo launchctl bootout system/com.luizp.ipscanner.bpf
-    ///                sudo rm /Library/LaunchDaemons/com.luizp.ipscanner.bpf.plist
+    /// Installs a LaunchDaemon (like Wireshark's ChmodBPF) that, on every boot, creates /dev/bpf0–15
+    /// and grants read/write to the admin group. Asks for the administrator password once.
+    /// To undo: sudo launchctl bootout system/com.luizp.ipscanner.bpf
+    ///          sudo rm /Library/LaunchDaemons/com.luizp.ipscanner.bpf.plist
     @MainActor
     static func installBPFAccess() -> Bool {
         let script = "i=0; while [ $i -lt 16 ]; do : &lt; /dev/bpf$i; i=$((i+1)); done 2&gt;/dev/null; chgrp admin /dev/bpf*; chmod g+rw /dev/bpf*"
@@ -57,7 +57,7 @@ nonisolated extension Net {
         if wanted.contains(network.ip) { table[network.ip] = macString(mac) }
 
         let source = bytes(network.ip)
-        // segunda rodada só para quem não respondeu (celulares em economia de energia)
+        // second round only for devices that didn't answer (power-saving phones)
         for wait in [0.5, 1.5] {
             for ip in targets where table[ip] == nil {
                 var frame = [UInt8](repeating: 0xFF, count: 6) + mac + [0x08, 0x06]
@@ -116,7 +116,7 @@ nonisolated extension Net {
         return nil
     }
 
-    /// MAC real da interface. No macOS 27 o getifaddrs/ifconfig devolve 02:00:00:00:00:00; o SystemConfiguration não.
+    /// The interface's real MAC. On macOS 27 getifaddrs/ifconfig return 02:00:00:00:00:00; SystemConfiguration doesn't.
     private static func interfaceMAC(_ name: String) -> [UInt8]? {
         for case let interface as SCNetworkInterface in SCNetworkInterfaceCopyAll() as NSArray
         where SCNetworkInterfaceGetBSDName(interface) as String? == name {

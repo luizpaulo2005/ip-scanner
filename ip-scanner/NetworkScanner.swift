@@ -8,7 +8,7 @@ final class NetworkScanner {
     var range = ""
     private(set) var devices: [Device] = []
     private(set) var isScanning = false
-    /// Sem acesso ao /dev/bpf não há MAC: o macOS 27 esconde a tabela ARP de apps de terceiros.
+    /// Without /dev/bpf access there are no MACs: macOS 27 hides the ARP table from third-party apps.
     private(set) var canReadMAC = Net.hasBPFAccess
     private var task: Task<Void, Never>?
     private let network = Net.localNetwork()
@@ -69,13 +69,13 @@ final class NetworkScanner {
         save()
     }
 
-    /// Junta a varredura ao histórico (por IP): quem sumiu fica offline; quem voltou mantém nome/MAC salvos.
+    /// Merges a scan into the history (keyed by IP): missing devices go offline; returning ones keep their saved name/MAC.
     private func merge(_ found: [Device]) {
         var byIP = Dictionary(devices.map { ($0.ip, $0) }, uniquingKeysWith: { first, _ in first })
         for ip in byIP.keys { byIP[ip]?.isOnline = false }
         for var device in found {
             if network.ips.contains(device.ip) {
-                device.name = "Este Mac"
+                device.name = String(localized: "This Mac")
             } else if let old = byIP[device.ip], device.mac.isEmpty || device.mac == old.mac {
                 device.name = old.name
                 if device.mac.isEmpty {
@@ -92,15 +92,15 @@ final class NetworkScanner {
         UserDefaults.standard.set(try? JSONEncoder().encode(devices), forKey: Self.storageKey)
     }
 
-    /// Salva em CSV as linhas informadas (a tela passa as filtradas/ordenadas; o menu, todas).
+    /// Saves the given rows as CSV (the toolbar passes the filtered/sorted rows, the menu passes all of them).
     func exportCSV(_ rows: [Device]) {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.commaSeparatedText]
-        panel.nameFieldStringValue = "dispositivos.csv"
+        panel.nameFieldStringValue = String(localized: "devices.csv")
         guard panel.runModal() == .OK, let url = panel.url else { return }
 
-        let lines = [["Status", "Nome", "IP", "Fabricante", "MAC"]]
-            + rows.map { [$0.isOnline ? "online" : "offline", $0.name, $0.address, $0.vendor, $0.mac] }
+        let header = ["Status", String(localized: "Name"), "IP", String(localized: "Vendor"), "MAC"]
+        let lines = [header] + rows.map { [$0.isOnline ? "online" : "offline", $0.name, $0.address, $0.vendor, $0.mac] }
         let csv = lines
             .map { $0.map { "\"\($0.replacingOccurrences(of: "\"", with: "\"\""))\"" }.joined(separator: ",") }
             .joined(separator: "\n")

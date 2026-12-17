@@ -5,9 +5,11 @@
     "Release",
   ],
   "localizations": {
-    "development": "pt-BR",
+    "development": "en",
     "supported": [
       "Base",
+      "en",
+      "pt-BR",
     ],
   },
   "files": [
@@ -43,7 +45,7 @@
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_KEY_CFBundleDisplayName": "IP Scanner",
         "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.utilities",
-        "INFOPLIST_KEY_NSLocalNetworkUsageDescription": "O IP Scanner precisa acessar a rede local para encontrar os dispositivos conectados.",
+        "INFOPLIST_KEY_NSLocalNetworkUsageDescription": "IP Scanner needs local network access to find connected devices.",
         "LD_RUNPATH_SEARCH_PATHS": "@executable_path/../Frameworks",
         "MARKETING_VERSION": "1.0",
         "PRODUCT_BUNDLE_IDENTIFIER": "com.luizp.ipscanner",

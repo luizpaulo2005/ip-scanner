@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build universal (Apple Silicon + Intel) e empacota em .dmg com atalho para /Applications
+# Builds a universal app (Apple Silicon + Intel) and packages it as a .dmg with an /Applications shortcut
 set -eu
 cd "$(dirname "$0")/.."
 

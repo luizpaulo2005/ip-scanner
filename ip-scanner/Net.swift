@@ -21,7 +21,7 @@ nonisolated struct LocalNetwork: Sendable {
 }
 
 nonisolated enum Net {
-    // ponytail: limite de 4096 IPs por varredura (/20); aumentar exige ping em lotes
+    // ponytail: 4096 IPs per scan (/20); raising it needs batched pings
     static let maxHosts: UInt32 = 4096
 
     static func format(_ ip: UInt32) -> String {
@@ -34,7 +34,7 @@ nonisolated enum Net {
         return octets.reduce(0) { $0 << 8 | UInt32($1) }
     }
 
-    /// Aceita "192.168.1.1 - 192.168.1.254", "192.168.1.1-254" ou um IP só.
+    /// Accepts "192.168.1.1 - 192.168.1.254", "192.168.1.1-254" or a single IP.
     static func parseRange(_ text: String) -> ClosedRange<UInt32>? {
         let parts = text.split(separator: "-").map { $0.trimmingCharacters(in: .whitespaces) }
         guard (1...2).contains(parts.count), let start = parse(parts[0]) else { return nil }
@@ -46,7 +46,7 @@ nonisolated enum Net {
         return start...end
     }
 
-    /// IPs deste Mac (Wi-Fi, cabo…) e a faixa da primeira interface en* ativa.
+    /// This Mac's IPs (Wi-Fi, Ethernet…) and the range of the first active en* interface.
     static func localNetwork() -> LocalNetwork {
         var network = LocalNetwork()
         var list: UnsafeMutablePointer<ifaddrs>?
@@ -63,7 +63,7 @@ nonisolated enum Net {
             let ip = ipv4(addr)
             network.ips.insert(ip)
             var mask = ipv4(netmask)
-            // ponytail: redes maiores que /22 caem para a /24 do próprio IP; o usuário pode editar a faixa
+            // ponytail: networks larger than /22 fall back to the IP's own /24; the user can edit the range
             if mask.nonzeroBitCount < 22 { mask = 0xFFFF_FF00 }
             guard network.range == nil, mask.nonzeroBitCount <= 30 else { continue }
             let base = ip & mask
@@ -74,14 +74,14 @@ nonisolated enum Net {
         return network
     }
 
-    /// Ping + varredura ARP (BPF) em paralelo. Sem acesso ao BPF, cai na tabela ARP do kernel.
+    /// Ping + ARP scan (BPF) in parallel. Without BPF access, falls back to the kernel ARP table.
     static func discover(_ range: ClosedRange<UInt32>, on network: LocalNetwork) async -> [Device] {
-        // segunda rodada de ping pega aparelhos em economia de energia (celulares) que demoram a responder
+        // a second ping round catches power-saving devices (phones) that answer late
         async let pinged = offMain { ping(range).union(ping(range)) }
         async let arped = offMain { arpScan(Array(range), on: network) ?? arpTable() }
         let (alive, arp) = await (pinged, arped)
         var macs = arp.filter { range.contains($0.key) }
-        // repescagem: quem respondeu ping depois que a varredura ARP terminou
+        // retry: devices that answered ping after the ARP scan had finished
         let missing = alive.filter { macs[$0] == nil }.sorted()
         if !missing.isEmpty, let late = await offMain({ arpScan(missing, on: network) }) {
             macs.merge(late) { current, _ in current }
@@ -96,7 +96,7 @@ nonisolated enum Net {
         bytes.map { String(format: "%02X", $0) }.joined(separator: ":")
     }
 
-    /// Nome do aparelho: Bonjour (Apple, impressoras, Linux) → NetBIOS (Windows) → DNS reverso.
+    /// Device name: Bonjour (Apple, printers, Linux) → NetBIOS (Windows) → reverse DNS.
     static func hostname(_ ip: UInt32) async -> String? {
         await offMain { mdnsName(ip) ?? netbiosName(ip) ?? reverseDNS(ip) }
     }
@@ -107,7 +107,7 @@ nonisolated enum Net {
         return result == 0 ? String(cString: host) : nil
     }
 
-    /// Pergunta PTR enviada direto para a porta mDNS (5353) do aparelho.
+    /// PTR query sent straight to the device's mDNS port (5353).
     private static func mdnsName(_ ip: UInt32) -> String? {
         let labels = [ip & 255, ip >> 8 & 255, ip >> 16 & 255, ip >> 24].map(String.init) + ["in-addr", "arpa"]
         var packet: [UInt8] = [0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]
@@ -124,7 +124,7 @@ nonisolated enum Net {
         return name.hasSuffix(".local") ? String(name.dropLast(6)) : name
     }
 
-    /// NetBIOS node status (porta 137): devolve o nome do computador Windows/Samba.
+    /// NetBIOS node status (port 137): returns the Windows/Samba computer name.
     private static func netbiosName(_ ip: UInt32) -> String? {
         var packet: [UInt8] = [0x13, 0x37, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0x20, 0x43, 0x4B]
         packet += [UInt8](repeating: 0x41, count: 30) + [0, 0, 0x21, 0, 1]
@@ -155,7 +155,7 @@ nonisolated enum Net {
         return count > 0 ? Array(buffer.prefix(count)) : nil
     }
 
-    /// Lê um nome DNS, seguindo ponteiros de compressão.
+    /// Reads a DNS name, following compression pointers.
     static func readName(_ data: [UInt8], _ start: Int) -> String? {
         var labels: [String] = []
         var offset = start
@@ -190,7 +190,7 @@ nonisolated enum Net {
     static func vendor(_ mac: String) -> String {
         let hex = mac.replacingOccurrences(of: ":", with: "")
         guard hex.count == 12, let first = UInt8(hex.prefix(2), radix: 16) else { return "" }
-        if first & 0x02 != 0 { return "MAC privado" }
+        if first & 0x02 != 0 { return String(localized: "Private MAC") }
         return vendors[String(hex.prefix(6))] ?? ""
     }
 
@@ -205,7 +205,7 @@ nonisolated enum Net {
         return table
     }()
 
-    /// Envia um echo ICMP para cada IP e devolve os que responderam.
+    /// Sends an ICMP echo to every IP and returns the ones that replied.
     private static func ping(_ range: ClosedRange<UInt32>, wait: TimeInterval = 1) -> Set<UInt32> {
         let fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_ICMP)
         guard fd >= 0 else { return [] }
@@ -237,7 +237,7 @@ nonisolated enum Net {
                 $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { recvfrom(fd, &buffer, buffer.count, 0, $0, &length) }
             }
             guard count > 0 else { continue }
-            // no macOS a resposta chega com o cabeçalho IPv4 na frente
+            // on macOS the reply arrives with the IPv4 header in front
             let offset = buffer[0] >> 4 == 4 ? Int(buffer[0] & 0x0F) * 4 : 0
             let ip = UInt32(bigEndian: from.sin_addr.s_addr)
             if count > offset, buffer[offset] == 0, range.contains(ip) { alive.insert(ip) }
@@ -245,7 +245,7 @@ nonisolated enum Net {
         return alive
     }
 
-    /// Fallback sem BPF: tabela ARP (IP → MAC) do kernel. No macOS 27 ela volta vazia para apps sem entitlement.
+    /// Fallback without BPF: the kernel ARP table (IP → MAC). On macOS 27 it comes back empty for apps without the entitlement.
     private static func arpTable() -> [UInt32: String] {
         var mib: [Int32] = [CTL_NET, PF_ROUTE, 0, AF_INET, NET_RT_FLAGS, RTF_LLINFO]
         var size = 0
@@ -253,7 +253,7 @@ nonisolated enum Net {
         var buffer = [UInt8](repeating: 0, count: size)
         guard sysctl(&mib, 6, &buffer, &size, nil, 0) == 0 else { return [:] }
 
-        // cada mensagem: rt_msghdr + sockaddr_in (IP) + sockaddr_dl (MAC)
+        // each message: rt_msghdr + sockaddr_in (IP) + sockaddr_dl (MAC)
         let headerSize = MemoryLayout<rt_msghdr>.size
         var table: [UInt32: String] = [:]
         var offset = 0
@@ -299,7 +299,7 @@ nonisolated enum Net {
         }
     }
 
-    /// Chamadas de rede bloqueantes rodam no GCD, fora do pool do Swift Concurrency.
+    /// Blocking network calls run on GCD, outside the Swift Concurrency thread pool.
     private static func offMain<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
         await withCheckedContinuation { continuation in
             DispatchQueue.global().async { continuation.resume(returning: work()) }
@@ -317,6 +317,6 @@ nonisolated enum Net {
     assert(Net.parseRange("192.168.1.9") == 0xC0A8_0109...0xC0A8_0109)
     assert(Net.parseRange("192.168.1.9-1") == nil)
     assert(Net.parseRange("10.0.0.1-10.1.0.1") == nil)
-    assert(Net.vendor("AA:BB:CC:00:00:01") == "MAC privado")
+    assert(Net.vendor("AA:BB:CC:00:00:01") == String(localized: "Private MAC"))
     assert(Net.readName([3, 97, 98, 99, 0, 0xC0, 0], 5) == "abc")
 }

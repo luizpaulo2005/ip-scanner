@@ -19,7 +19,7 @@ struct ContentView: View {
 
     var body: some View {
         Table(rows, selection: $selection, sortOrder: $sortOrder) {
-            TableColumn("Nome", value: \.name) { device in
+            TableColumn("Name", value: \.name) { device in
                 Label {
                     Text(device.name.isEmpty ? "—" : device.name)
                         .foregroundStyle(device.name.isEmpty || !device.isOnline ? .secondary : .primary)
@@ -28,11 +28,11 @@ struct ContentView: View {
                         .font(.system(size: 7))
                         .foregroundStyle(device.isOnline ? .green : .secondary)
                 }
-                .help(device.isOnline ? "Online" : "Offline · visto em \(device.lastSeen.formatted(date: .abbreviated, time: .shortened))")
+                .help(status(of: device))
             }
             TableColumn("IP", value: \.ip) { Text($0.address).monospacedDigit() }
                 .width(min: 100, ideal: 120)
-            TableColumn("Fabricante", value: \.vendor)
+            TableColumn("Vendor", value: \.vendor)
             TableColumn("MAC", value: \.mac) { Text($0.mac).monospaced() }
                 .width(min: 130, ideal: 150)
         }
@@ -40,34 +40,34 @@ struct ContentView: View {
             if let device = scanner.devices.first(where: { ids.contains($0.id) }) {
                 menu(for: device)
                 Divider()
-                Button("Remover da lista", systemImage: "trash", role: .destructive) { scanner.remove(ids) }
+                Button("Remove from List", systemImage: "trash", role: .destructive) { scanner.remove(ids) }
             }
         }
         .overlay { emptyState }
-        .searchable(text: $query, placement: .toolbar, prompt: "Buscar")
+        .searchable(text: $query, placement: .toolbar, prompt: "Search")
         .navigationTitle("IP Scanner")
         .navigationSubtitle(subtitle)
         .toolbar {
             ToolbarItem(placement: .principal) {
-                TextField("Faixa de IP", text: $scanner.range)
+                TextField("IP Range", text: $scanner.range)
                     .frame(width: 240)
                     .onSubmit { scanner.start() }
             }
             if !scanner.canReadMAC {
                 ToolbarItem(placement: .primaryAction) {
-                    Button("Mostrar MAC", systemImage: "lock.open", action: scanner.enableMAC)
+                    Button("Show MAC", systemImage: "lock.open", action: scanner.enableMAC)
                         .labelStyle(.titleAndIcon)
-                        .help("Libera o acesso à placa de rede para ler MAC e fabricante. Pede a senha de administrador uma vez.")
+                        .help("Grants access to the network interface to read MAC and vendor. Asks for the administrator password once.")
                 }
             }
             ToolbarItem(placement: .primaryAction) {
-                Button(scanner.isScanning ? "Parar" : "Escanear",
+                Button(scanner.isScanning ? "Stop Scan" : "Start Scan",
                        systemImage: scanner.isScanning ? "stop.fill" : "arrow.clockwise",
                        action: scanner.toggle)
                     .disabled(!scanner.isScanning && !scanner.isValidRange)
             }
             ToolbarItem(placement: .primaryAction) {
-                Button("Exportar CSV", systemImage: "square.and.arrow.up") { scanner.exportCSV(rows) }
+                Button("Export CSV", systemImage: "square.and.arrow.up") { scanner.exportCSV(rows) }
                     .disabled(scanner.devices.isEmpty)
             }
         }
@@ -75,22 +75,27 @@ struct ContentView: View {
     }
 
     private var subtitle: String {
-        if scanner.isScanning { return "Procurando…" }
+        if scanner.isScanning { return String(localized: "Scanning…") }
         let online = scanner.devices.count { $0.isOnline }
-        let count = "\(online) online · \(scanner.devices.count - online) offline"
-        return scanner.canReadMAC ? count : count + " · MAC desativado"
+        let count = String(localized: "\(online) online · \(scanner.devices.count - online) offline")
+        return scanner.canReadMAC ? count : String(localized: "\(count) · MAC disabled")
+    }
+
+    private func status(of device: Device) -> String {
+        guard !device.isOnline else { return "Online" }
+        return String(localized: "Offline · last seen \(device.lastSeen.formatted(date: .abbreviated, time: .shortened))")
     }
 
     @ViewBuilder
     private var emptyState: some View {
         if rows.isEmpty {
             if scanner.isScanning {
-                ProgressView("Procurando dispositivos…")
+                ProgressView("Scanning for devices…")
             } else if !query.isEmpty {
                 ContentUnavailableView.search(text: query)
             } else {
-                ContentUnavailableView("Nenhum dispositivo", systemImage: "network",
-                                       description: Text("Confira a faixa de IP e clique em Escanear."))
+                ContentUnavailableView("No Devices", systemImage: "network",
+                                       description: Text("Check the IP range and click Start Scan."))
             }
         }
     }
@@ -98,16 +103,16 @@ struct ContentView: View {
     @ViewBuilder
     private func menu(for device: Device) -> some View {
         let ip = device.address
-        Button("Abrir no navegador", systemImage: "safari") { open("http://\(ip)") }
-        Button("Abrir com HTTPS", systemImage: "lock") { open("https://\(ip)") }
-        Button("Compartilhamentos (SMB)", systemImage: "folder") { open("smb://\(ip)") }
+        Button("Open in Browser", systemImage: "safari") { open("http://\(ip)") }
+        Button("Open with HTTPS", systemImage: "lock") { open("https://\(ip)") }
+        Button("File Sharing (SMB)", systemImage: "folder") { open("smb://\(ip)") }
         Button("Terminal (SSH)", systemImage: "terminal") { open("ssh://\(ip)") }
-        Button("Compartilhamento de Tela", systemImage: "rectangle.on.rectangle") { open("vnc://\(ip)") }
-        Button("Área de Trabalho Remota (RDP)", systemImage: "pc") { openRDP(ip) }
+        Button("Screen Sharing", systemImage: "rectangle.on.rectangle") { open("vnc://\(ip)") }
+        Button("Remote Desktop (RDP)", systemImage: "pc") { openRDP(ip) }
         Divider()
-        Button("Copiar IP", systemImage: "doc.on.doc") { copy(ip) }
+        Button("Copy IP", systemImage: "doc.on.doc") { copy(ip) }
         if !device.mac.isEmpty {
-            Button("Copiar MAC", systemImage: "doc.on.doc") { copy(device.mac) }
+            Button("Copy MAC", systemImage: "doc.on.doc") { copy(device.mac) }
         }
     }
 
@@ -115,8 +120,8 @@ struct ContentView: View {
         if let url = URL(string: address) { openURL(url) }
     }
 
-    /// O link rdp://full%20address=s:IP não é um URL válido (URL(string:) devolve nil);
-    /// um arquivo .rdp temporário abre direto no Windows App, que é o dono desse formato.
+    /// rdp://full%20address=s:IP isn't a valid URL (URL(string:) returns nil);
+    /// a temporary .rdp file opens straight in Windows App, which owns that file type.
     private func openRDP(_ ip: String) {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(ip).rdp")
         guard (try? "full address:s:\(ip)\n".write(to: file, atomically: true, encoding: .utf8)) != nil else { return }
