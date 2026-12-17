@@ -21,6 +21,8 @@ import SwiftUI
             CommandGroup(replacing: .printItem) {}
             CommandGroup(replacing: .toolbar) {}
             CommandGroup(replacing: .sidebar) {}
+            // Help keeps only the system menu search: AppKit puts the menu back if it is removed
+            CommandGroup(replacing: .help) {}
 
             CommandMenu("Scan") {
                 Button("Start Scan") { scanner.start() }
@@ -38,10 +40,10 @@ import SwiftUI
     }
 }
 
-/// SwiftUI can't remove whole menus, so Edit, Format and Help are removed through AppKit.
+/// SwiftUI can't remove whole menus, so Edit and Format are removed through AppKit.
 final class AppDelegate: NSObject, NSApplicationDelegate {
     // ponytail: matches menu titles; a new localization needs its titles added here
-    private let hidden: Set<String> = ["Edit", "Format", "Help", "Editar", "Formatar", "Ajuda"]
+    private let hidden: Set<String> = ["Edit", "Format", "Editar", "Formatar"]
     let updater = Updater()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
