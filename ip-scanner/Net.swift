@@ -1,11 +1,13 @@
 import Foundation
 import Playgrounds
 
-nonisolated struct Device: Identifiable, Sendable {
+nonisolated struct Device: Identifiable, Codable, Sendable {
     let ip: UInt32
     var mac = ""
     var vendor = ""
     var name = ""
+    var isOnline = true
+    var lastSeen = Date()
 
     var id: UInt32 { ip }
     var address: String { Net.format(ip) }

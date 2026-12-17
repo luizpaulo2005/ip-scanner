@@ -1,9 +1,8 @@
 import AppKit
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct ContentView: View {
-    @State private var scanner = NetworkScanner()
+    @Bindable var scanner: NetworkScanner
     @State private var selection = Set<Device.ID>()
     @State private var sortOrder = [KeyPathComparator(\Device.ip)]
     @State private var query = ""
@@ -21,8 +20,15 @@ struct ContentView: View {
     var body: some View {
         Table(rows, selection: $selection, sortOrder: $sortOrder) {
             TableColumn("Nome", value: \.name) { device in
-                Text(device.name.isEmpty ? "—" : device.name)
-                    .foregroundStyle(device.name.isEmpty ? .secondary : .primary)
+                Label {
+                    Text(device.name.isEmpty ? "—" : device.name)
+                        .foregroundStyle(device.name.isEmpty || !device.isOnline ? .secondary : .primary)
+                } icon: {
+                    Image(systemName: "circle.fill")
+                        .font(.system(size: 7))
+                        .foregroundStyle(device.isOnline ? .green : .secondary)
+                }
+                .help(device.isOnline ? "Online" : "Offline · visto em \(device.lastSeen.formatted(date: .abbreviated, time: .shortened))")
             }
             TableColumn("IP", value: \.ip) { Text($0.address).monospacedDigit() }
                 .width(min: 100, ideal: 120)
@@ -31,7 +37,11 @@ struct ContentView: View {
                 .width(min: 130, ideal: 150)
         }
         .contextMenu(forSelectionType: Device.ID.self) { ids in
-            if let device = scanner.devices.first(where: { ids.contains($0.id) }) { menu(for: device) }
+            if let device = scanner.devices.first(where: { ids.contains($0.id) }) {
+                menu(for: device)
+                Divider()
+                Button("Remover da lista", systemImage: "trash", role: .destructive) { scanner.remove(ids) }
+            }
         }
         .overlay { emptyState }
         .searchable(text: $query, placement: .toolbar, prompt: "Buscar")
@@ -57,7 +67,7 @@ struct ContentView: View {
                     .disabled(!scanner.isScanning && !scanner.isValidRange)
             }
             ToolbarItem(placement: .primaryAction) {
-                Button("Exportar CSV", systemImage: "square.and.arrow.up", action: exportCSV)
+                Button("Exportar CSV", systemImage: "square.and.arrow.up") { scanner.exportCSV(rows) }
                     .disabled(scanner.devices.isEmpty)
             }
         }
@@ -66,7 +76,8 @@ struct ContentView: View {
 
     private var subtitle: String {
         if scanner.isScanning { return "Procurando…" }
-        let count = "\(scanner.devices.count) dispositivos"
+        let online = scanner.devices.count { $0.isOnline }
+        let count = "\(online) online · \(scanner.devices.count - online) offline"
         return scanner.canReadMAC ? count : count + " · MAC desativado"
     }
 
@@ -92,7 +103,7 @@ struct ContentView: View {
         Button("Compartilhamentos (SMB)", systemImage: "folder") { open("smb://\(ip)") }
         Button("Terminal (SSH)", systemImage: "terminal") { open("ssh://\(ip)") }
         Button("Compartilhamento de Tela", systemImage: "rectangle.on.rectangle") { open("vnc://\(ip)") }
-        Button("Área de Trabalho Remota (RDP)", systemImage: "pc") { open("rdp://full%20address=s:\(ip)") }
+        Button("Área de Trabalho Remota (RDP)", systemImage: "pc") { openRDP(ip) }
         Divider()
         Button("Copiar IP", systemImage: "doc.on.doc") { copy(ip) }
         if !device.mac.isEmpty {
@@ -104,29 +115,21 @@ struct ContentView: View {
         if let url = URL(string: address) { openURL(url) }
     }
 
+    /// O link rdp://full%20address=s:IP não é um URL válido (URL(string:) devolve nil);
+    /// um arquivo .rdp temporário abre direto no Windows App, que é o dono desse formato.
+    private func openRDP(_ ip: String) {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(ip).rdp")
+        guard (try? "full address:s:\(ip)\n".write(to: file, atomically: true, encoding: .utf8)) != nil else { return }
+        NSWorkspace.shared.open(file)
+    }
+
     private func copy(_ text: String) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
     }
 
-    private func exportCSV() {
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [.commaSeparatedText]
-        panel.nameFieldStringValue = "dispositivos.csv"
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-
-        let lines = [["Nome", "IP", "Fabricante", "MAC"]] + rows.map { [$0.name, $0.address, $0.vendor, $0.mac] }
-        let csv = lines
-            .map { $0.map { "\"\($0.replacingOccurrences(of: "\"", with: "\"\""))\"" }.joined(separator: ",") }
-            .joined(separator: "\n")
-        do {
-            try csv.write(to: url, atomically: true, encoding: .utf8)
-        } catch {
-            NSAlert(error: error).runModal()
-        }
-    }
 }
 
 #Preview {
-    ContentView()
+    ContentView(scanner: NetworkScanner())
 }
