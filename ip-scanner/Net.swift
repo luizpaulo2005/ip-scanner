@@ -245,7 +245,7 @@ nonisolated enum Net {
         return alive
     }
 
-    /// Tabela ARP (IP → MAC) lida direto do kernel: o `/usr/sbin/arp` como processo filho voltava vazio no app.
+    /// Fallback sem BPF: tabela ARP (IP → MAC) do kernel. No macOS 27 ela volta vazia para apps sem entitlement.
     private static func arpTable() -> [UInt32: String] {
         var mib: [Int32] = [CTL_NET, PF_ROUTE, 0, AF_INET, NET_RT_FLAGS, RTF_LLINFO]
         var size = 0

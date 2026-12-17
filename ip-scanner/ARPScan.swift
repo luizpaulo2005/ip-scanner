@@ -3,7 +3,7 @@ import SystemConfiguration
 
 /// Varredura ARP própria via BPF: o app envia os pedidos ARP e captura as respostas direto na interface.
 /// Não depende da tabela ARP do kernel, que o macOS 27 esconde de apps sem entitlement.
-/// Precisa de leitura/escrita em /dev/bpf* (ChmodBPF do Wireshark); sem acesso devolve nil.
+/// Precisa de leitura/escrita em /dev/bpf*, liberada uma vez por `installBPFAccess()`; sem acesso devolve nil.
 nonisolated extension Net {
     // valores de <net/bpf.h> (macros _IOW/_IOR não são importadas pelo Swift)
     private static let biocGetBufferLength: UInt = 0x4004_4266

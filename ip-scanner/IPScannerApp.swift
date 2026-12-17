@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-@main struct MyApp: App {
+@main struct IPScannerApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var scanner = NetworkScanner()
 

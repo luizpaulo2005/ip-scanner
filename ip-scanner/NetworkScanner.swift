@@ -8,6 +8,8 @@ final class NetworkScanner {
     var range = ""
     private(set) var devices: [Device] = []
     private(set) var isScanning = false
+    /// Sem acesso ao /dev/bpf não há MAC: o macOS 27 esconde a tabela ARP de apps de terceiros.
+    private(set) var canReadMAC = Net.hasBPFAccess
     private var task: Task<Void, Never>?
     private let network = Net.localNetwork()
 
@@ -20,9 +22,6 @@ final class NetworkScanner {
             devices = saved
         }
     }
-
-    /// Sem acesso ao /dev/bpf não há MAC: o macOS 27 esconde a tabela ARP de apps de terceiros.
-    private(set) var canReadMAC = Net.hasBPFAccess
 
     func enableMAC() {
         guard Net.installBPFAccess() else { return }
