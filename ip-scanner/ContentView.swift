@@ -76,6 +76,7 @@ struct ContentView: View {
 
     private var subtitle: String {
         if scanner.isScanning { return String(localized: "Scanning…") }
+        if !scanner.portScans.isEmpty { return String(localized: "Scanning ports…") }
         let online = scanner.devices.count { $0.isOnline }
         let count = String(localized: "\(online) online · \(scanner.devices.count - online) offline")
         return scanner.canReadMAC ? count : String(localized: "\(count) · MAC disabled")
@@ -103,17 +104,73 @@ struct ContentView: View {
     @ViewBuilder
     private func menu(for device: Device) -> some View {
         let ip = device.address
-        Button("Open in Browser", systemImage: "safari") { open("http://\(ip)") }
-        Button("Open with HTTPS", systemImage: "lock") { open("https://\(ip)") }
-        Button("File Sharing (SMB)", systemImage: "folder") { open("smb://\(ip)") }
-        Button("Terminal (SSH)", systemImage: "terminal") { open("ssh://\(ip)") }
-        Button("Screen Sharing", systemImage: "rectangle.on.rectangle") { open("vnc://\(ip)") }
-        Button("Remote Desktop (RDP)", systemImage: "pc") { openRDP(ip) }
+        // services found by the port scan; the default ports until the device has been scanned
+        ForEach(device.services ?? Net.defaultServices, id: \.self) { service in
+            Button(title(of: service), systemImage: icon(of: service.kind)) { open(service, on: device) }
+        }
+        Divider()
+        Button("Scan All Ports", systemImage: "magnifyingglass") { scanner.scanAllPorts(device.ip) }
+            .disabled(scanner.portScans.contains(device.ip))
         Divider()
         Button("Copy IP", systemImage: "doc.on.doc") { copy(ip) }
         if !device.mac.isEmpty {
             Button("Copy MAC", systemImage: "doc.on.doc") { copy(device.mac) }
         }
+    }
+
+    private func title(of service: Service) -> String {
+        let name = switch service.kind {
+        case .http: String(localized: "Open in Browser")
+        case .https: String(localized: "Open with HTTPS")
+        case .smb: String(localized: "File Sharing (SMB)")
+        case .ssh: String(localized: "Terminal (SSH)")
+        case .vnc: String(localized: "Screen Sharing")
+        case .rdp: String(localized: "Remote Desktop (RDP)")
+        }
+        return service.port == service.kind.defaultPort ? name : "\(name) · \(service.port)"
+    }
+
+    private func icon(of kind: ServiceKind) -> String {
+        switch kind {
+        case .http: "safari"
+        case .https: "lock"
+        case .smb: "folder"
+        case .ssh: "terminal"
+        case .vnc: "rectangle.on.rectangle"
+        case .rdp: "pc"
+        }
+    }
+
+    private func open(_ service: Service, on device: Device) {
+        let host = device.address + (service.port == service.kind.defaultPort ? "" : ":\(service.port)")
+        switch service.kind {
+        case .http: open("http://\(host)")
+        case .https: open("https://\(host)")
+        case .smb: open("smb://\(host)")
+        case .ssh: openSSH(device, host: host)
+        case .vnc: open("vnc://\(host)")
+        case .rdp: openRDP(host)
+        }
+    }
+
+    /// ssh://host alone logs in as this Mac's user, so ask for the remote one (remembered per device).
+    private func openSSH(_ device: Device, host: String) {
+        let alert = NSAlert()
+        alert.messageText = String(localized: "SSH user for \(device.address)")
+        alert.addButton(withTitle: String(localized: "Connect"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 24))
+        field.stringValue = device.sshUser ?? ""
+        field.placeholderString = String(localized: "user")
+        alert.accessoryView = field
+        alert.window.initialFirstResponder = field
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+
+        let user = field.stringValue.trimmingCharacters(in: .whitespaces)
+        // the name ends up in Terminal's ssh command line: plain account names only
+        guard user.wholeMatch(of: #/[A-Za-z0-9._-]+/#) != nil else { return }
+        scanner.setSSHUser(user, for: device.ip)
+        open("ssh://\(user)@\(host)")
     }
 
     private func open(_ address: String) {
@@ -122,9 +179,10 @@ struct ContentView: View {
 
     /// rdp://full%20address=s:IP isn't a valid URL (URL(string:) returns nil);
     /// a temporary .rdp file opens straight in Windows App, which owns that file type.
-    private func openRDP(_ ip: String) {
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(ip).rdp")
-        guard (try? "full address:s:\(ip)\n".write(to: file, atomically: true, encoding: .utf8)) != nil else { return }
+    private func openRDP(_ host: String) {
+        let name = host.replacingOccurrences(of: ":", with: "_")
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(name).rdp")
+        guard (try? "full address:s:\(host)\n".write(to: file, atomically: true, encoding: .utf8)) != nil else { return }
         NSWorkspace.shared.open(file)
     }
 

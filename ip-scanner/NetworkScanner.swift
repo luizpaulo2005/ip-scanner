@@ -9,7 +9,9 @@ final class NetworkScanner {
     private(set) var devices: [Device] = []
     private(set) var isScanning = false
     /// Without /dev/bpf access there are no MACs: macOS 27 hides the ARP table from third-party apps.
-    private(set) var canReadMAC = Net.hasBPFAccess
+    /// macOS 26 still shows it, so MACs come from the kernel table there.
+    private(set) var canReadMAC = Net.hasBPFAccess || !Net.arpTable().isEmpty
+    private(set) var portScans: Set<Device.ID> = []
     private var task: Task<Void, Never>?
     private let network = Net.localNetwork()
 
@@ -51,6 +53,18 @@ final class NetworkScanner {
                     if let name, let i = devices.firstIndex(where: { $0.ip == ip }) { devices[i].name = name }
                 }
             }
+
+            await withTaskGroup(of: (UInt32, [Service]).self) { group in
+                for device in devices where device.isOnline {
+                    // ports found by "Scan All Ports" are checked again on every search
+                    let ports = Set(Net.commonPorts + (device.services ?? []).map(\.port))
+                    group.addTask { (device.ip, await Net.services(device.ip, ports: Array(ports))) }
+                }
+                for await (ip, services) in group {
+                    guard !Task.isCancelled else { break }
+                    if let i = devices.firstIndex(where: { $0.ip == ip }) { devices[i].services = services }
+                }
+            }
             if !Task.isCancelled {
                 isScanning = false
                 save()
@@ -61,6 +75,25 @@ final class NetworkScanner {
     func stop() {
         task?.cancel()
         isScanning = false
+        save()
+    }
+
+    /// Full 1–65535 scan, for services moved to a port outside `Net.commonPorts`.
+    func scanAllPorts(_ ip: UInt32) {
+        portScans.insert(ip)
+        Task {
+            let found = await Net.services(ip, ports: Array(1...UInt16.max))
+            portScans.remove(ip)
+            if let i = devices.firstIndex(where: { $0.ip == ip }) {
+                devices[i].services = found
+                save()
+            }
+        }
+    }
+
+    func setSSHUser(_ user: String, for ip: UInt32) {
+        guard let i = devices.firstIndex(where: { $0.ip == ip }) else { return }
+        devices[i].sshUser = user
         save()
     }
 
@@ -78,6 +111,8 @@ final class NetworkScanner {
                 device.name = String(localized: "This Mac")
             } else if let old = byIP[device.ip], device.mac.isEmpty || device.mac == old.mac {
                 device.name = old.name
+                device.services = old.services
+                device.sshUser = old.sshUser
                 if device.mac.isEmpty {
                     device.mac = old.mac
                     device.vendor = old.vendor

@@ -8,6 +8,9 @@ nonisolated struct Device: Identifiable, Codable, Sendable {
     var name = ""
     var isOnline = true
     var lastSeen = Date()
+    /// nil until the first port scan; optional so history saved by older versions still decodes
+    var services: [Service]?
+    var sshUser: String?
 
     var id: UInt32 { ip }
     var address: String { Net.format(ip) }
@@ -78,9 +81,10 @@ nonisolated enum Net {
     static func discover(_ range: ClosedRange<UInt32>, on network: LocalNetwork) async -> [Device] {
         // a second ping round catches power-saving devices (phones) that answer late
         async let pinged = offMain { ping(range).union(ping(range)) }
-        async let arped = offMain { arpScan(Array(range), on: network) ?? arpTable() }
-        let (alive, arp) = await (pinged, arped)
-        var macs = arp.filter { range.contains($0.key) }
+        async let arped = offMain { arpScan(Array(range), on: network) }
+        let (alive, scanned) = await (pinged, arped)
+        // without BPF, read the kernel table only after the pings have filled it
+        var macs = (scanned ?? arpTable()).filter { range.contains($0.key) }
         // retry: devices that answered ping after the ARP scan had finished
         let missing = alive.filter { macs[$0] == nil }.sorted()
         if !missing.isEmpty, let late = await offMain({ arpScan(missing, on: network) }) {
@@ -246,7 +250,7 @@ nonisolated enum Net {
     }
 
     /// Fallback without BPF: the kernel ARP table (IP → MAC). On macOS 27 it comes back empty for apps without the entitlement.
-    private static func arpTable() -> [UInt32: String] {
+    static func arpTable() -> [UInt32: String] {
         var mib: [Int32] = [CTL_NET, PF_ROUTE, 0, AF_INET, NET_RT_FLAGS, RTF_LLINFO]
         var size = 0
         guard sysctl(&mib, 6, nil, &size, nil, 0) == 0, size > 0 else { return [:] }
@@ -288,7 +292,7 @@ nonisolated enum Net {
         sa.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { UInt32(bigEndian: $0.pointee.sin_addr.s_addr) }
     }
 
-    private static func withSockaddr<T>(_ ip: UInt32, port: UInt16 = 0, _ body: (UnsafePointer<sockaddr>, socklen_t) -> T) -> T {
+    static func withSockaddr<T>(_ ip: UInt32, port: UInt16 = 0, _ body: (UnsafePointer<sockaddr>, socklen_t) -> T) -> T {
         var addr = sockaddr_in()
         addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
         addr.sin_family = sa_family_t(AF_INET)
@@ -300,7 +304,7 @@ nonisolated enum Net {
     }
 
     /// Blocking network calls run on GCD, outside the Swift Concurrency thread pool.
-    private static func offMain<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
+    static func offMain<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
         await withCheckedContinuation { continuation in
             DispatchQueue.global().async { continuation.resume(returning: work()) }
         }

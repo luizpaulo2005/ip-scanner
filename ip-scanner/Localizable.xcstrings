@@ -11,12 +11,42 @@
         }
       }
     },
+    "%lld online · %lld offline" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld online · %2$lld offline"
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar"
+          }
+        }
+      }
+    },
     "Check the IP range and click Start Scan." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Confira a faixa de IP e clique em Escanear."
+          }
+        }
+      }
+    },
+    "Connect" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar"
           }
         }
       }
@@ -91,6 +121,9 @@
         }
       }
     },
+    "IP" : {
+
+    },
     "IP Range" : {
       "localizations" : {
         "pt-BR" : {
@@ -100,6 +133,12 @@
           }
         }
       }
+    },
+    "IP Scanner" : {
+
+    },
+    "MAC" : {
+
     },
     "Name" : {
       "localizations" : {
@@ -191,12 +230,32 @@
         }
       }
     },
+    "Scan All Ports" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escanear todas as portas"
+          }
+        }
+      }
+    },
     "Scanning for devices…" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Procurando dispositivos…"
+          }
+        }
+      }
+    },
+    "Scanning ports…" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Procurando portas…"
           }
         }
       }
@@ -241,6 +300,16 @@
         }
       }
     },
+    "SSH user for %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuário SSH para %@"
+          }
+        }
+      }
+    },
     "Start Scan" : {
       "localizations" : {
         "pt-BR" : {
@@ -261,12 +330,25 @@
         }
       }
     },
+    "Terminal (SSH)" : {
+
+    },
     "This Mac" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Este Mac"
+          }
+        }
+      }
+    },
+    "user" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "usuário"
           }
         }
       }
