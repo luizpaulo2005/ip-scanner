@@ -193,6 +193,16 @@
         }
       }
     },
+    "IP Scanner %@ is installed" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O IP Scanner %@ foi instalado"
+          }
+        }
+      }
+    },
     "IP Scanner is up to date" : {
       "localizations" : {
         "pt-BR" : {
@@ -330,6 +340,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remover da lista"
+          }
+        }
+      }
+    },
+    "Restart IP Scanner to use the new version." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reinicie o IP Scanner para usar a nova versão."
+          }
+        }
+      }
+    },
+    "Restart Now" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reiniciar agora"
           }
         }
       }

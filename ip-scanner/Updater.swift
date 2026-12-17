@@ -63,7 +63,7 @@ final class Updater {
         guard ask(version: latest, notes: release.body ?? "") else { return }
 
         do {
-            try await install(from: dmg.browserDownloadUrl)
+            try await install(from: dmg.browserDownloadUrl, version: latest)
         } catch {
             NSAlert(error: error).runModal()
         }
@@ -96,7 +96,7 @@ final class Updater {
     }
 
     // ponytail: no progress UI; the DMG is ~3 MB, so the download takes a few seconds
-    private func install(from url: URL) async throws {
+    private func install(from url: URL, version: String) async throws {
         let app = Bundle.main.bundleURL
         guard FileManager.default.isWritableFile(atPath: app.deletingLastPathComponent().path) else {
             throw UpdateError(errorDescription: String(localized: "Move IP Scanner to the Applications folder to update it."))
@@ -110,6 +110,14 @@ final class Updater {
         guard await Net.offMain({ Self.replace(app, with: dmg, bundleID: bundleID) }) else {
             throw UpdateError(errorDescription: String(localized: "The update couldn't be installed."))
         }
+
+        // the new version is already on disk: "Later" keeps this one running until the next launch
+        let alert = NSAlert()
+        alert.messageText = String(localized: "IP Scanner \(version) is installed")
+        alert.informativeText = String(localized: "Restart IP Scanner to use the new version.")
+        alert.addButton(withTitle: String(localized: "Restart Now"))
+        alert.addButton(withTitle: String(localized: "Later"))
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
 
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.createsNewApplicationInstance = true
