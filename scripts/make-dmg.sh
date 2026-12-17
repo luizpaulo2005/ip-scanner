@@ -14,9 +14,9 @@ xcodebuild -project "$APP.xcodeproj" -scheme "$APP" -configuration Release \
 
 rm -rf "$STAGE"
 mkdir -p "$STAGE"
-ditto "$BUILD/derived/Build/Products/Release/$APP.app" "$STAGE/IP Scanner.app"
+ditto "$BUILD/derived/Build/Products/Release/IP Scanner.app" "$STAGE/IP Scanner.app"
 ln -s /Applications "$STAGE/Applications"
 hdiutil create -volname "IP Scanner" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
 
-lipo -archs "$STAGE/IP Scanner.app/Contents/MacOS/$APP"
+lipo -archs "$STAGE/IP Scanner.app/Contents/MacOS/IP Scanner"
 echo "OK: $DMG"
