@@ -7,7 +7,7 @@ A native macOS local network scanner in SwiftUI, in the spirit of Advanced IP Sc
 - Finds the devices on the local network (ICMP ping + a custom ARP scan)
 - Shows each device's name, IP, vendor and MAC address
 - Suggests what each device is — router, computer, phone, camera, printer, TV, NAS, smart home… — from its vendor, name and open ports
-- Keeps a history: devices that leave the network stay in the list as offline, with the time they were last seen
+- Keeps a history per network: devices that leave stay in the list as offline, with the time they were last seen; when the Mac joins another network, the list shows that network's own history
 - Finds each device's services — HTTP, HTTPS, SMB, SSH, VNC and RDP — even on non-standard ports
 - Right-click a device to open a service in the browser, File Sharing, Terminal (asks for the SSH user), Screen Sharing or Remote Desktop (through Windows App), wake it with Wake-on-LAN, or copy its IP/MAC
 - Search and sorting by any column
