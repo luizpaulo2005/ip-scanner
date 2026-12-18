@@ -46,7 +46,7 @@ From version 1.3 on, the app updates itself: it downloads the new release's DMG,
 
 **Network interface access (MAC and vendor)** — on macOS 26 the system ARP table is readable and no extra permission is needed. Since macOS 27, the system ARP table and the interfaces' MAC addresses are hidden from apps without a restricted Apple entitlement. That's why IP Scanner runs its own ARP scan over BPF (`/dev/bpf*`), the same mechanism Wireshark uses.
 
-On first run, the **Show MAC** button asks for the administrator password once and installs a LaunchDaemon (`/Library/LaunchDaemons/com.luizp.ipscanner.bpf.plist`) that grants `/dev/bpf*` access to the `admin` group on every boot — what Wireshark's ChmodBPF does.
+On first run, the **Show MAC** button asks for the administrator password once and installs a LaunchDaemon (`/Library/LaunchDaemons/com.luizp.ipscanner.bpf.plist`) that grants `/dev/bpf*` access to the `admin` group on every boot — what Wireshark's ChmodBPF does. If Wireshark's ChmodBPF is already installed (group `access_bpf`), the daemon does nothing at boot and leaves the permissions to it.
 
 This means any program running as an administrator user can capture network traffic. To undo it:
 
@@ -98,3 +98,5 @@ scripts/make-dmg.sh          # universal build + .dmg
 ## Credits
 
 The vendor table (`oui.tsv`) was generated from the [`manuf`](https://www.wireshark.org/download/automated/data/manuf) file published by the Wireshark project, which is derived from the IEEE public OUI registry.
+
+Thanks to the r/MacOS commenters in [this thread](https://www.reddit.com/r/MacOS/comments/1ynl9fg/comment/19ub8fnhg09k3/) for reviewing the BPF code: the kernel ARP filter, the wider `/dev/bpf*` range and the Wireshark ChmodBPF coexistence came from their feedback.
