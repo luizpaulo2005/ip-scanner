@@ -99,4 +99,4 @@ scripts/make-dmg.sh          # universal build + .dmg
 
 The vendor table (`oui.tsv`) was generated from the [`manuf`](https://www.wireshark.org/download/automated/data/manuf) file published by the Wireshark project, which is derived from the IEEE public OUI registry.
 
-Thanks to the r/MacOS commenters in [this thread](https://www.reddit.com/r/MacOS/comments/1ynl9fg/comment/19ub8fnhg09k3/) for reviewing the BPF code: the kernel ARP filter, the wider `/dev/bpf*` range and the Wireshark ChmodBPF coexistence came from their feedback.
+Thanks to the r/MacOS commenters in [this thread](https://www.reddit.com/r/MacOS/comments/1ynl9fg/comment/19ub8fnhg09k3/) for reviewing the BPF code: [u/linzjalinzj](https://www.reddit.com/user/linzjalinzj/) suggested the kernel ARP filter, the wider `/dev/bpf*` range and the Wireshark ChmodBPF coexistence, and [u/Any-Pop-7691](https://www.reddit.com/user/Any-Pop-7691/) pointed out that `/dev/bpf*` permissions need a boot daemon to survive reboots.
