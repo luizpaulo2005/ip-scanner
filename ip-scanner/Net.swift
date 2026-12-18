@@ -14,6 +14,8 @@ nonisolated struct Device: Identifiable, Codable, Sendable {
     var openPorts: [UInt16]?
     var isGateway: Bool?
     var sshUser: String?
+    /// MAC of the gateway of the network it was seen on (see NetworkScanner.networkID)
+    var networkID: String?
 
     var id: UInt32 { ip }
     var address: String { Net.format(ip) }
@@ -31,6 +33,12 @@ nonisolated struct LocalNetwork: Sendable {
     var range: ClosedRange<UInt32>?
     var gateway: UInt32?
     var broadcast: UInt32?
+    /// The interface's real netmask (0 when offline: every IP then "belongs", so the whole history shows)
+    var mask: UInt32 = 0
+
+    // subnet only: NetworkScanner splits networks sharing a subnet by the gateway's MAC
+    func contains(_ other: UInt32) -> Bool { other & mask == ip & mask }
+    func sameSubnet(as other: LocalNetwork) -> Bool { mask == other.mask && contains(other.ip) }
 }
 
 nonisolated enum Net {
@@ -81,6 +89,7 @@ nonisolated enum Net {
             if mask.nonzeroBitCount < 22 { mask = 0xFFFF_FF00 }
             guard network.range == nil, mask.nonzeroBitCount <= 30 else { continue }
             network.broadcast = ip | ~realMask
+            network.mask = realMask
             let base = ip & mask
             network.range = (base + 1)...(base | ~mask) - 1
             network.interface = String(cString: ifa.pointee.ifa_name)
@@ -357,6 +366,10 @@ nonisolated enum Net {
     assert(Net.format(0xC0A8_010A) == "192.168.1.10")
     assert(Net.parseRange("192.168.1.1-254") == 0xC0A8_0101...0xC0A8_01FE)
     assert(Net.parseRange("192.168.1.1 - 192.168.1.254") == 0xC0A8_0101...0xC0A8_01FE)
+    let home = LocalNetwork(ip: 0xC0A8_010A, mask: 0xFFFF_FF00)
+    assert(home.contains(0xC0A8_0101) && !home.contains(0x0A0A_0001))
+    assert(!home.sameSubnet(as: LocalNetwork(ip: 0x0A0A_0005, mask: 0xFFFF_FF00)))
+    assert(home.sameSubnet(as: LocalNetwork(ip: 0xC0A8_0163, mask: 0xFFFF_FF00)))
     assert(Net.parseRange("192.168.1.9") == 0xC0A8_0109...0xC0A8_0109)
     assert(Net.parseRange("192.168.1.9-1") == nil)
     assert(Net.parseRange("10.0.0.1-10.1.0.1") == nil)

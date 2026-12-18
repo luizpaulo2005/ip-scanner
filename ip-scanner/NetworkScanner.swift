@@ -13,16 +13,37 @@ final class NetworkScanner {
     private(set) var canReadMAC = Net.hasBPFAccess || !Net.arpTable().isEmpty
     private(set) var portScans: Set<Device.ID> = []
     private var task: Task<Void, Never>?
-    private let network = Net.localNetwork()
+    private var network = Net.localNetwork()
+    /// History from other networks: kept and saved, listed again when the Mac is back on that network.
+    private var otherNetworks: [Device] = []
+    /// The gateway's MAC: tells apart networks that share a subnet (192.168.1.0/24 at home and at work).
+    /// nil until a scan finds it (no MACs without BPF on macOS 27): the subnet alone decides then.
+    private var networkID: String?
 
     private static let storageKey = "devices"
 
     init() {
-        if let r = network.range { range = "\(Net.format(r.lowerBound)) - \(Net.format(r.upperBound))" }
+        resetRange()
         if let data = UserDefaults.standard.data(forKey: Self.storageKey),
            let saved = try? JSONDecoder().decode([Device].self, from: data) {
-            devices = saved
+            show(saved)
         }
+    }
+
+    private func resetRange() {
+        if let r = network.range { range = "\(Net.format(r.lowerBound)) - \(Net.format(r.upperBound))" }
+    }
+
+    /// Lists only the current network's devices from the whole history (one per IP, the table's ID).
+    private func show(_ all: [Device]) {
+        var listed: [UInt32: Device] = [:]
+        otherNetworks = []
+        for device in all {
+            let belongs = network.contains(device.ip)
+                && (networkID == nil || device.networkID == nil || device.networkID == networkID)
+            if belongs && listed[device.ip] == nil { listed[device.ip] = device } else { otherNetworks.append(device) }
+        }
+        devices = listed.values.sorted { $0.ip < $1.ip }
     }
 
     func enableMAC() {
@@ -36,12 +57,26 @@ final class NetworkScanner {
     func toggle() { isScanning ? stop() : start() }
 
     func start() {
+        // the Mac may have joined another network since the last scan (Wi-Fi switched with the app open)
+        let current = Net.localNetwork()
+        if !current.sameSubnet(as: network) {
+            network = current
+            networkID = nil
+            show(devices + otherNetworks)
+            resetRange()
+        }
         guard let ips = Net.parseRange(range) else { return }
         task?.cancel()
         isScanning = true
         task = Task {
             let found = await Net.discover(ips, on: network)
             guard !Task.isCancelled else { return }
+            // same subnet, another router: a different network (e.g. home → work, both on 192.168.1.0/24)
+            if let gateway = network.gateway, let mac = found.first(where: { $0.ip == gateway })?.mac,
+               !mac.isEmpty, mac != networkID {
+                networkID = mac
+                show(devices + otherNetworks)
+            }
             merge(found)
 
             await withTaskGroup(of: (UInt32, String?).self) { group in
@@ -130,11 +165,13 @@ final class NetworkScanner {
             }
             byIP[device.ip] = device
         }
+        // history saved before networks were told apart gets the current one on its first scan here
+        for ip in byIP.keys where byIP[ip]?.networkID == nil { byIP[ip]?.networkID = networkID }
         devices = byIP.values.sorted { $0.ip < $1.ip }
     }
 
     private func save() {
-        UserDefaults.standard.set(try? JSONEncoder().encode(devices), forKey: Self.storageKey)
+        UserDefaults.standard.set(try? JSONEncoder().encode(devices + otherNetworks), forKey: Self.storageKey)
     }
 
     /// Saves the given rows as CSV (the toolbar passes the filtered/sorted rows, the menu passes all of them).
