@@ -19,13 +19,15 @@ nonisolated extension Net {
     /// The app can open /dev/bpf (MAC and vendor will show up).
     static var hasBPFAccess: Bool { access("/dev/bpf0", R_OK | W_OK) == 0 }
 
-    /// Installs a LaunchDaemon (like Wireshark's ChmodBPF) that, on every boot, creates /dev/bpf0–15
+    /// Installs a LaunchDaemon (like Wireshark's ChmodBPF) that, on every boot, creates /dev/bpf0–255
     /// and grants read/write to the admin group. Asks for the administrator password once.
+    /// Steps aside when Wireshark's ChmodBPF (group access_bpf) is installed, so the two don't fight over the group.
     /// To undo: sudo launchctl bootout system/com.luizp.ipscanner.bpf
     ///          sudo rm /Library/LaunchDaemons/com.luizp.ipscanner.bpf.plist
     @MainActor
     static func installBPFAccess() -> Bool {
-        let script = "i=0; while [ $i -lt 16 ]; do : &lt; /dev/bpf$i; i=$((i+1)); done 2&gt;/dev/null; chgrp admin /dev/bpf*; chmod g+rw /dev/bpf*"
+        let script = "dscl . -read /Groups/access_bpf &gt;/dev/null 2&gt;&amp;1 &amp;&amp; exit 0; "
+            + "i=0; while [ $i -lt 256 ]; do : &lt; /dev/bpf$i; i=$((i+1)); done 2&gt;/dev/null; chgrp admin /dev/bpf*; chmod g+rw /dev/bpf*"
         let plist = """
         <?xml version="1.0" encoding="UTF-8"?>
         <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
