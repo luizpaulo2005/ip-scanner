@@ -12,6 +12,7 @@ nonisolated extension Net {
     private static let biocImmediate: UInt = 0x8004_4270
     private static let biocReadTimeout: UInt = 0x8010_426D
     private static let biocHeaderComplete: UInt = 0x8004_4275
+    private static let biocSetFilter: UInt = 0x8010_4267
 
     private static let daemonLabel = "com.luizp.ipscanner.bpf"
 
@@ -105,9 +106,18 @@ nonisolated extension Net {
             var timeout = timeval(tv_sec: 0, tv_usec: 100_000)
             var request = ifreq()
             withUnsafeMutableBytes(of: &request.ifr_name) { $0.copyBytes(from: interface.utf8.prefix(15)) }
+            // kernel filter: only ARP (ethertype 0x0806) reaches the app, so busy traffic can't crowd replies out
+            var filter = [bpf_insn(code: 0x28, jt: 0, jf: 0, k: 12),          // ldh [12]
+                          bpf_insn(code: 0x15, jt: 0, jf: 1, k: 0x0806),      // jeq #0x806
+                          bpf_insn(code: 0x06, jt: 0, jf: 0, k: 0xFFFF_FFFF), // ret all
+                          bpf_insn(code: 0x06, jt: 0, jf: 0, k: 0)]           // ret 0
             guard ioctl(fd, biocSetBufferLength, &size) == 0, ioctl(fd, biocSetInterface, &request) == 0,
                   ioctl(fd, biocImmediate, &on) == 0, ioctl(fd, biocHeaderComplete, &on) == 0,
-                  ioctl(fd, biocReadTimeout, &timeout) == 0 else {
+                  ioctl(fd, biocReadTimeout, &timeout) == 0,
+                  filter.withUnsafeMutableBufferPointer({ insns in
+                      var program = bpf_program(bf_len: UInt32(insns.count), bf_insns: insns.baseAddress)
+                      return ioctl(fd, biocSetFilter, &program) == 0
+                  }) else {
                 close(fd)
                 return nil
             }
