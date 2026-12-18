@@ -2,6 +2,10 @@
 
 A native macOS local network scanner in SwiftUI, in the spirit of Advanced IP Scanner — minimal, with the standard Apple interface (Liquid Glass).
 
+![IP Scanner listing the devices on a network](docs/screenshot.png)
+
+![Right-click menu with a device's services, Wake on LAN and Scan All Ports](docs/menu.png)
+
 ## Features
 
 - Finds the devices on the local network (ICMP ping + a custom ARP scan)
