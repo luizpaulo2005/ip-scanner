@@ -575,6 +575,26 @@
         }
       }
     },
+    "Update MAC Access" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualizar acesso ao MAC"
+          }
+        }
+      }
+    },
+    "Updates the network interface access installed by an older version. Asks for the administrator password once." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualiza o acesso à placa de rede instalado por uma versão anterior. Pede a senha de administrador uma vez."
+          }
+        }
+      }
+    },
     "user" : {
       "localizations" : {
         "pt-BR" : {

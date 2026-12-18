@@ -19,6 +19,25 @@ nonisolated extension Net {
     /// The app can open /dev/bpf (MAC and vendor will show up).
     static var hasBPFAccess: Bool { access("/dev/bpf0", R_OK | W_OK) == 0 }
 
+    private static let daemonPath = "/Library/LaunchDaemons/\(daemonLabel).plist"
+    private static let daemonScript = "dscl . -read /Groups/access_bpf &gt;/dev/null 2&gt;&amp;1 &amp;&amp; exit 0; "
+        + "i=0; while [ $i -lt 256 ]; do : &lt; /dev/bpf$i; i=$((i+1)); done 2&gt;/dev/null; chgrp admin /dev/bpf*; chmod g+rw /dev/bpf*"
+    private static let daemonPlist = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+        <plist version="1.0"><dict>
+        <key>Label</key><string>\(daemonLabel)</string>
+        <key>ProgramArguments</key><array><string>/bin/sh</string><string>-c</string><string>\(daemonScript)</string></array>
+        <key>RunAtLoad</key><true/>
+        </dict></plist>
+        """
+
+    /// An older version of this app installed a daemon with a different script: reinstalling brings the fixes.
+    static var isBPFDaemonOutdated: Bool {
+        guard let installed = try? String(contentsOfFile: daemonPath, encoding: .utf8) else { return false }
+        return installed != daemonPlist
+    }
+
     /// Installs a LaunchDaemon (like Wireshark's ChmodBPF) that, on every boot, creates /dev/bpf0–255
     /// and grants read/write to the admin group. Asks for the administrator password once.
     /// Steps aside when Wireshark's ChmodBPF (group access_bpf) is installed, so the two don't fight over the group.
@@ -26,21 +45,10 @@ nonisolated extension Net {
     ///          sudo rm /Library/LaunchDaemons/com.luizp.ipscanner.bpf.plist
     @MainActor
     static func installBPFAccess() -> Bool {
-        let script = "dscl . -read /Groups/access_bpf &gt;/dev/null 2&gt;&amp;1 &amp;&amp; exit 0; "
-            + "i=0; while [ $i -lt 256 ]; do : &lt; /dev/bpf$i; i=$((i+1)); done 2&gt;/dev/null; chgrp admin /dev/bpf*; chmod g+rw /dev/bpf*"
-        let plist = """
-        <?xml version="1.0" encoding="UTF-8"?>
-        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-        <plist version="1.0"><dict>
-        <key>Label</key><string>\(daemonLabel)</string>
-        <key>ProgramArguments</key><array><string>/bin/sh</string><string>-c</string><string>\(script)</string></array>
-        <key>RunAtLoad</key><true/>
-        </dict></plist>
-        """
         let temp = FileManager.default.temporaryDirectory.appendingPathComponent("\(daemonLabel).plist")
-        guard (try? plist.write(to: temp, atomically: true, encoding: .utf8)) != nil else { return false }
+        guard (try? daemonPlist.write(to: temp, atomically: true, encoding: .utf8)) != nil else { return false }
 
-        let target = "/Library/LaunchDaemons/\(daemonLabel).plist"
+        let target = daemonPath
         let command = "cp '\(temp.path)' \(target) && chown root:wheel \(target) && chmod 644 \(target)"
             + " && (launchctl bootout system/\(daemonLabel) 2>/dev/null; launchctl bootstrap system \(target)) && sleep 1"
         var error: NSDictionary?

@@ -66,6 +66,12 @@ struct ContentView: View {
                         .labelStyle(.titleAndIcon)
                         .help("Grants access to the network interface to read MAC and vendor. Asks for the administrator password once.")
                 }
+            } else if scanner.isMACAccessOutdated {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Update MAC Access", systemImage: "arrow.triangle.2.circlepath", action: scanner.enableMAC)
+                        .labelStyle(.titleAndIcon)
+                        .help("Updates the network interface access installed by an older version. Asks for the administrator password once.")
+                }
             }
             ToolbarItem(placement: .primaryAction) {
                 Button(scanner.isScanning ? "Stop Scan" : "Start Scan",

@@ -11,6 +11,8 @@ final class NetworkScanner {
     /// Without /dev/bpf access there are no MACs: macOS 27 hides the ARP table from third-party apps.
     /// macOS 26 still shows it, so MACs come from the kernel table there.
     private(set) var canReadMAC = Net.hasBPFAccess || !Net.arpTable().isEmpty
+    /// Installed by an older version: MACs still work, a reinstall brings the daemon's fixes.
+    private(set) var isMACAccessOutdated = Net.isBPFDaemonOutdated
     private(set) var portScans: Set<Device.ID> = []
     private var task: Task<Void, Never>?
     private var network = Net.localNetwork()
@@ -49,6 +51,7 @@ final class NetworkScanner {
     func enableMAC() {
         guard Net.installBPFAccess() else { return }
         canReadMAC = true
+        isMACAccessOutdated = false
         start()
     }
 
